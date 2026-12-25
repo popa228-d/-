@@ -9,7 +9,8 @@
     "EntityRenderDispatcherMixin",
     "EntityRendererMixin",
     "ParticleEngineMixin",
-    "GuiMixin"
+    "GuiMixin",
+    "HorizonMixin"
   ],
   "injectors": { "defaultRequire": 1 }
 }
