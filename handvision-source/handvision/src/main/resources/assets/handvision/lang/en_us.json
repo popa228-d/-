@@ -1,0 +1,20 @@
+{
+  "handvision.level": "LEVEL %s: %s",
+  "handvision.name.1": "The Beginning",
+  "handvision.name.2": "Acquire Hardware",
+  "handvision.name.3": "Nether Portal",
+  "handvision.name.4": "Eye of Ender",
+  "handvision.name.5": "Full Vision",
+  "handvision.goal.1": "Next goal: smelt iron",
+  "handvision.goal.2": "Next goal: light a Nether portal",
+  "handvision.goal.3": "Next goal: craft an Eye of Ender",
+  "handvision.goal.4": "Next goal: defeat the Ender Dragon",
+  "handvision.goal.5": "All goals complete",
+  "handvision.open": "VISION SOURCES: %s",
+  "handvision.main": "MAIN HAND: %s",
+  "handvision.off": "OFFHAND: %s",
+  "handvision.slot1": "SLOT 1: %s",
+  "handvision.slot2": "SLOT 2: %s",
+  "handvision.empty": "empty",
+  "handvision.unlocked": "Level %s unlocked!"
+}

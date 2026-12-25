@@ -1,0 +1,143 @@
+{
+  "minecraft:diamond": {
+    "blocks": [
+      "minecraft:diamond_ore",
+      "minecraft:deepslate_diamond_ore"
+    ]
+  },
+  "minecraft:iron_ingot": {
+    "blocks": [
+      "minecraft:iron_ore",
+      "minecraft:deepslate_iron_ore"
+    ]
+  },
+  "minecraft:raw_iron": {
+    "blocks": [
+      "minecraft:iron_ore",
+      "minecraft:deepslate_iron_ore"
+    ]
+  },
+  "minecraft:gold_ingot": {
+    "blocks": [
+      "minecraft:gold_ore",
+      "minecraft:deepslate_gold_ore"
+    ]
+  },
+  "minecraft:raw_gold": {
+    "blocks": [
+      "minecraft:gold_ore",
+      "minecraft:deepslate_gold_ore"
+    ]
+  },
+  "minecraft:coal": {
+    "blocks": [
+      "minecraft:coal_ore",
+      "minecraft:deepslate_coal_ore"
+    ]
+  },
+  "minecraft:emerald": {
+    "blocks": [
+      "minecraft:emerald_ore",
+      "minecraft:deepslate_emerald_ore"
+    ]
+  },
+  "minecraft:lapis_lazuli": {
+    "blocks": [
+      "minecraft:lapis_ore",
+      "minecraft:deepslate_lapis_ore"
+    ]
+  },
+  "minecraft:redstone": {
+    "blocks": [
+      "minecraft:redstone_ore",
+      "minecraft:deepslate_redstone_ore"
+    ]
+  },
+  "minecraft:copper_ingot": {
+    "blocks": [
+      "minecraft:copper_ore",
+      "minecraft:deepslate_copper_ore"
+    ]
+  },
+  "minecraft:quartz": {
+    "blocks": [
+      "minecraft:nether_quartz_ore"
+    ]
+  },
+  "minecraft:netherite_scrap": {
+    "blocks": [
+      "minecraft:ancient_debris"
+    ]
+  },
+  "minecraft:water_bucket": {
+    "blocks": [
+      "minecraft:water",
+      "minecraft:bubble_column"
+    ]
+  },
+  "minecraft:lava_bucket": {
+    "blocks": [
+      "minecraft:lava"
+    ]
+  },
+  "minecraft:mutton": {
+    "entities": [
+      "minecraft:sheep"
+    ]
+  },
+  "minecraft:beef": {
+    "entities": [
+      "minecraft:cow"
+    ]
+  },
+  "minecraft:porkchop": {
+    "entities": [
+      "minecraft:pig"
+    ]
+  },
+  "minecraft:chicken": {
+    "entities": [
+      "minecraft:chicken"
+    ]
+  },
+  "minecraft:rabbit": {
+    "entities": [
+      "minecraft:rabbit"
+    ]
+  },
+  "minecraft:feather": {
+    "entities": [
+      "minecraft:chicken"
+    ]
+  },
+  "minecraft:leather": {
+    "entities": [
+      "minecraft:cow",
+      "minecraft:mooshroom",
+      "minecraft:horse",
+      "minecraft:donkey",
+      "minecraft:mule",
+      "minecraft:llama"
+    ]
+  },
+  "minecraft:bone": {
+    "entities": [
+      "minecraft:skeleton",
+      "minecraft:stray",
+      "minecraft:wither_skeleton"
+    ]
+  },
+  "minecraft:string": {
+    "entities": [
+      "minecraft:spider",
+      "minecraft:cave_spider"
+    ]
+  },
+  "minecraft:rotten_flesh": {
+    "entities": [
+      "minecraft:zombie",
+      "minecraft:husk",
+      "minecraft:drowned"
+    ]
+  }
+}

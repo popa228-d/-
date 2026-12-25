@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.handvision.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "RenderChunkRegionMixin",
+    "LevelRendererMixin",
+    "EntityRenderDispatcherMixin",
+    "EntityRendererMixin",
+    "ParticleEngineMixin",
+    "GuiMixin"
+  ],
+  "injectors": { "defaultRequire": 1 }
+}
