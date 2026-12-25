@@ -83,34 +83,37 @@ public final class ClientEvents {
         }
     }
 
-    /** Обновляет только участки, где есть появившиеся или исчезнувшие блоки. */
-    private static void refresh(Minecraft mc, Set<Block> changed) {
-        Set<Long> dirty = new HashSet<>();
-        int radius = mc.options.getEffectiveRenderDistance();
-        var center = mc.player.chunkPosition();
-        for (int x = center.x - radius; x <= center.x + radius; x++) {
-            for (int z = center.z - radius; z <= center.z + radius; z++) {
-                LevelChunk chunk = mc.level.getChunk(x, z);
-                LevelChunkSection[] sections = chunk.getSections();
-                for (int i = 0; i < sections.length; i++) {
-                    if (sections[i].hasOnlyAir() || !sections[i].maybeHas(state ->
-                            changed.contains(state.getBlock())
-                            || changed.contains(state.getFluidState().createLegacyBlock().getBlock()))) continue;
-                    int y = chunk.getSectionYFromSectionIndex(i);
-                    dirty.add(SectionPos.asLong(x, y, z));
-                    // Соседи нужны, чтобы не было дыр на границах участков.
-                    dirty.add(SectionPos.asLong(x + 1, y, z));
-                    dirty.add(SectionPos.asLong(x - 1, y, z));
-                    dirty.add(SectionPos.asLong(x, y + 1, z));
-                    dirty.add(SectionPos.asLong(x, y - 1, z));
-                    dirty.add(SectionPos.asLong(x, y, z + 1));
-                    dirty.add(SectionPos.asLong(x, y, z - 1));
-                }
-            }
+    // Цвет горизонта, как в обычном Minecraft.
+    @SubscribeEvent
+    public static void onFogColor(ViewportEvent.ComputeFogColor e) {
+        var level = Minecraft.getInstance().level;
+        if (!VisionState.restricted || level == null) return;
+        if (level.dimension() == Level.NETHER) {
+            int c = level.getBiome(e.getCamera().getBlockPosition()).value().getFogColor();
+            setColor(e, (c >> 16 & 255) / 255f, (c >> 8 & 255) / 255f, (c & 255) / 255f);
+        } else if (level.dimension() == Level.END) {
+            setColor(e, 0.09f, 0.07f, 0.09f);
+        } else {
+            double angle = level.getTimeOfDay((float) e.getPartialTick()) * Math.PI * 2;
+            float day = (float) Math.max(0, Math.min(1, Math.cos(angle) * 2 + 0.5));
+            float k = day * 0.94f + 0.06f;
+            setColor(e, 0.753f * k, 0.847f * k, day * 0.91f + 0.09f);
         }
-        for (long pos : dirty) {
-            mc.levelRenderer.setSectionDirty(SectionPos.x(pos), SectionPos.y(pos), SectionPos.z(pos));
-        }
+    }
+
+    private static void setColor(ViewportEvent.ComputeFogColor e, float r, float g, float b) {
+        e.setRed(r);
+        e.setGreen(g);
+        e.setBlue(b);
+    }
+
+    @SubscribeEvent
+    public static void onFog(ViewportEvent.RenderFog e) {
+        // Туман неба оставляем: он даёт плавный переход к горизонту.
+        if (!VisionState.restricted || e.getMode() == net.minecraft.client.renderer.FogRenderer.FogMode.FOG_SKY) return;
+        e.setNearPlaneDistance(4096);
+        e.setFarPlaneDistance(8192);
+        e.setCanceled(true);
     }
 
     @SubscribeEvent
