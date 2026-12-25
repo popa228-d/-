@@ -32,7 +32,7 @@ public final class VisionMappings {
             parsed = JsonParser.parseString(text).getAsJsonObject();
             json = text;
         } catch (RuntimeException e) {
-            System.err.println("[HandVision] Ошибка в vision_mappings.json: " + e.getMessage());
+            System.err.println("[HandVision] Invalid vision_mappings.json: " + e.getMessage());
         }
     }
 
