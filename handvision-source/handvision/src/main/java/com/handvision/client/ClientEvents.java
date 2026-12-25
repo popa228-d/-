@@ -4,10 +4,14 @@ import com.handvision.HandVisionMod;
 import com.handvision.VisionMappings;
 import com.handvision.VisionState;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.SectionPos;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.RenderBlockScreenEffectEvent;
@@ -24,8 +28,9 @@ import java.util.Set;
 
 @Mod.EventBusSubscriber(modid = HandVisionMod.MODID, value = Dist.CLIENT)
 public final class ClientEvents {
+    private static Set<Block> pending = Set.of();
+    private static int wait = 0;
 
-    /** Предметы из открытых источников зрения. */
     public static List<ItemStack> sources() {
         var p = Minecraft.getInstance().player;
         List<ItemStack> list = new ArrayList<>();
@@ -53,26 +58,87 @@ public final class ClientEvents {
                 VisionMappings.collect(s.getItem(), blocks, entities);
             }
         }
-        // Перестраиваем чанки, только если набор видимых блоков изменился.
-        boolean rebuild = restricted != VisionState.restricted || !blocks.equals(VisionState.blocks);
-        VisionState.restricted = restricted;
-        VisionState.blocks = Set.copyOf(blocks);
         VisionState.entities = Set.copyOf(entities);
         VisionState.items = Set.copyOf(items);
-        if (rebuild) mc.levelRenderer.allChanged();
+
+        if (restricted != VisionState.restricted) {
+            // Режим включился или выключился: нужна полная перестройка.
+            VisionState.restricted = restricted;
+            VisionState.blocks = Set.copyOf(blocks);
+            mc.levelRenderer.allChanged();
+        } else if (blocks.equals(VisionState.blocks)) {
+            pending = VisionState.blocks;
+        } else if (!blocks.equals(pending)) {
+            pending = Set.copyOf(blocks);
+            wait = 0;
+        } else if (++wait >= 3) {
+            // Короткая пауза, чтобы прокрутка хотбара не вызывала лишних обновлений.
+            Set<Block> changed = new HashSet<>(VisionState.blocks);
+            changed.addAll(pending);
+            Set<Block> same = new HashSet<>(VisionState.blocks);
+            same.retainAll(pending);
+            changed.removeAll(same);
+            VisionState.blocks = pending;
+            refresh(mc, changed);
+        }
+    }
+
+    /** Обновляет только участки, где есть появившиеся или исчезнувшие блоки. */
+    private static void refresh(Minecraft mc, Set<Block> changed) {
+        Set<Long> dirty = new HashSet<>();
+        int radius = mc.options.getEffectiveRenderDistance();
+        var center = mc.player.chunkPosition();
+        for (int x = center.x - radius; x <= center.x + radius; x++) {
+            for (int z = center.z - radius; z <= center.z + radius; z++) {
+                LevelChunk chunk = mc.level.getChunk(x, z);
+                LevelChunkSection[] sections = chunk.getSections();
+                for (int i = 0; i < sections.length; i++) {
+                    if (sections[i].hasOnlyAir() || !sections[i].maybeHas(state ->
+                            changed.contains(state.getBlock())
+                            || changed.contains(state.getFluidState().createLegacyBlock().getBlock()))) continue;
+                    int y = chunk.getSectionYFromSectionIndex(i);
+                    dirty.add(SectionPos.asLong(x, y, z));
+                    // Соседи нужны, чтобы не было дыр на границах участков.
+                    dirty.add(SectionPos.asLong(x + 1, y, z));
+                    dirty.add(SectionPos.asLong(x - 1, y, z));
+                    dirty.add(SectionPos.asLong(x, y + 1, z));
+                    dirty.add(SectionPos.asLong(x, y - 1, z));
+                    dirty.add(SectionPos.asLong(x, y, z + 1));
+                    dirty.add(SectionPos.asLong(x, y, z - 1));
+                }
+            }
+        }
+        for (long pos : dirty) {
+            mc.levelRenderer.setSectionDirty(SectionPos.x(pos), SectionPos.y(pos), SectionPos.z(pos));
+        }
     }
 
     @SubscribeEvent
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut e) {
         VisionState.reset();
+        pending = Set.of();
     }
 
+    // Цвет пустоты: голубой днём, тёмно-синий ночью.
     @SubscribeEvent
     public static void onFogColor(ViewportEvent.ComputeFogColor e) {
-        if (!VisionState.restricted) return;
-        e.setRed(0);
-        e.setGreen(0);
-        e.setBlue(0);
+        var level = Minecraft.getInstance().level;
+        if (!VisionState.restricted || level == null) return;
+        if (level.dimension() == Level.NETHER) {
+            setColor(e, 0.35f, 0.10f, 0.08f);
+        } else if (level.dimension() == Level.END) {
+            setColor(e, 0.12f, 0.08f, 0.18f);
+        } else {
+            double angle = level.getTimeOfDay((float) e.getPartialTick()) * Math.PI * 2;
+            float day = (float) Math.max(0, Math.min(1, Math.cos(angle) * 2 + 0.5));
+            setColor(e, 0.02f + 0.45f * day, 0.02f + 0.63f * day, 0.06f + 0.94f * day);
+        }
+    }
+
+    private static void setColor(ViewportEvent.ComputeFogColor e, float r, float g, float b) {
+        e.setRed(r);
+        e.setGreen(g);
+        e.setBlue(b);
     }
 
     @SubscribeEvent
