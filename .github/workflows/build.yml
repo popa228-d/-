@@ -10,7 +10,7 @@ jobs:
     env:
       FORGE: 1.21.1-52.1.22
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-java@v4
         with:
@@ -20,11 +20,10 @@ jobs:
       - name: Prepare project
         shell: bash
         run: |
-          unzip -q handvision-source.zip -d source
           curl -fL -o mdk.zip "https://maven.minecraftforge.net/net/minecraftforge/forge/$FORGE/forge-$FORGE-mdk.zip"
           unzip -q mdk.zip -d mdk
           rm -rf mdk/src
-          cp -r source/handvision/src source/handvision/handvision.gradle mdk/
+          cp -r handvision-source/handvision/src handvision-source/handvision/handvision.gradle mdk/
           printf "\napply from: 'handvision.gradle'\n" >> mdk/build.gradle
 
       - name: Build
