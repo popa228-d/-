@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class LevelRendererMixin {
     @Shadow private ClientLevel level;
 
-    @Inject(method = {"renderSky", "renderClouds", "renderSnowAndRain", "tickRain"}, at = @At("HEAD"), cancellable = true)
+    @Inject(method = {"renderSnowAndRain", "tickRain"}, at = @At("HEAD"), cancellable = true)
     private void handvision$noSky(CallbackInfo ci) {
         if (VisionState.restricted) ci.cancel();
     }
