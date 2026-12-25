@@ -4,6 +4,7 @@ import com.handvision.HandVisionMod;
 import com.handvision.VisionMappings;
 import com.handvision.VisionState;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.FogRenderer;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
@@ -62,7 +63,6 @@ public final class ClientEvents {
         VisionState.items = Set.copyOf(items);
 
         if (restricted != VisionState.restricted) {
-            // Режим включился или выключился: нужна полная перестройка.
             VisionState.restricted = restricted;
             VisionState.blocks = Set.copyOf(blocks);
             mc.levelRenderer.allChanged();
@@ -72,7 +72,6 @@ public final class ClientEvents {
             pending = Set.copyOf(blocks);
             wait = 0;
         } else if (++wait >= 3) {
-            // Короткая пауза, чтобы прокрутка хотбара не вызывала лишних обновлений.
             Set<Block> changed = new HashSet<>(VisionState.blocks);
             changed.addAll(pending);
             Set<Block> same = new HashSet<>(VisionState.blocks);
@@ -81,6 +80,41 @@ public final class ClientEvents {
             VisionState.blocks = pending;
             refresh(mc, changed);
         }
+    }
+
+    /** Обновляет только участки, где есть появившиеся или исчезнувшие блоки. */
+    private static void refresh(Minecraft mc, Set<Block> changed) {
+        Set<Long> dirty = new HashSet<>();
+        int radius = mc.options.getEffectiveRenderDistance();
+        var center = mc.player.chunkPosition();
+        for (int x = center.x - radius; x <= center.x + radius; x++) {
+            for (int z = center.z - radius; z <= center.z + radius; z++) {
+                LevelChunk chunk = mc.level.getChunk(x, z);
+                LevelChunkSection[] sections = chunk.getSections();
+                for (int i = 0; i < sections.length; i++) {
+                    if (sections[i].hasOnlyAir() || !sections[i].maybeHas(state ->
+                            changed.contains(state.getBlock())
+                            || changed.contains(state.getFluidState().createLegacyBlock().getBlock()))) continue;
+                    int y = chunk.getSectionYFromSectionIndex(i);
+                    dirty.add(SectionPos.asLong(x, y, z));
+                    dirty.add(SectionPos.asLong(x + 1, y, z));
+                    dirty.add(SectionPos.asLong(x - 1, y, z));
+                    dirty.add(SectionPos.asLong(x, y + 1, z));
+                    dirty.add(SectionPos.asLong(x, y - 1, z));
+                    dirty.add(SectionPos.asLong(x, y, z + 1));
+                    dirty.add(SectionPos.asLong(x, y, z - 1));
+                }
+            }
+        }
+        for (long pos : dirty) {
+            mc.levelRenderer.setSectionDirty(SectionPos.x(pos), SectionPos.y(pos), SectionPos.z(pos));
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLogout(ClientPlayerNetworkEvent.LoggingOut e) {
+        VisionState.reset();
+        pending = Set.of();
     }
 
     // Цвет горизонта, как в обычном Minecraft.
@@ -109,44 +143,7 @@ public final class ClientEvents {
 
     @SubscribeEvent
     public static void onFog(ViewportEvent.RenderFog e) {
-        // Туман неба оставляем: он даёт плавный переход к горизонту.
-        if (!VisionState.restricted || e.getMode() == net.minecraft.client.renderer.FogRenderer.FogMode.FOG_SKY) return;
-        e.setNearPlaneDistance(4096);
-        e.setFarPlaneDistance(8192);
-        e.setCanceled(true);
-    }
-
-    @SubscribeEvent
-    public static void onLogout(ClientPlayerNetworkEvent.LoggingOut e) {
-        VisionState.reset();
-        pending = Set.of();
-    }
-
-    // Цвет пустоты: голубой днём, тёмно-синий ночью.
-    @SubscribeEvent
-    public static void onFogColor(ViewportEvent.ComputeFogColor e) {
-        var level = Minecraft.getInstance().level;
-        if (!VisionState.restricted || level == null) return;
-        if (level.dimension() == Level.NETHER) {
-            setColor(e, 0.35f, 0.10f, 0.08f);
-        } else if (level.dimension() == Level.END) {
-            setColor(e, 0.12f, 0.08f, 0.18f);
-        } else {
-            double angle = level.getTimeOfDay((float) e.getPartialTick()) * Math.PI * 2;
-            float day = (float) Math.max(0, Math.min(1, Math.cos(angle) * 2 + 0.5));
-            setColor(e, 0.02f + 0.45f * day, 0.02f + 0.63f * day, 0.06f + 0.94f * day);
-        }
-    }
-
-    private static void setColor(ViewportEvent.ComputeFogColor e, float r, float g, float b) {
-        e.setRed(r);
-        e.setGreen(g);
-        e.setBlue(b);
-    }
-
-    @SubscribeEvent
-    public static void onFog(ViewportEvent.RenderFog e) {
-        if (!VisionState.restricted) return;
+        if (!VisionState.restricted || e.getMode() == FogRenderer.FogMode.FOG_SKY) return;
         e.setNearPlaneDistance(4096);
         e.setFarPlaneDistance(8192);
         e.setCanceled(true);
